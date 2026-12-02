@@ -1,3 +1,12 @@
+<img width="1917" height="915" alt="Screenshot 2026-12-02 233539" src="https://github.com/user-attachments/assets/ef57edbf-3b3d-42fa-88af-b9ff4f2e8978" />
+
+
+
+
+
+
+
+
 # Product Management System
 
 REST API + dashboard built with **Java 17, Spring Boot 3, Spring Data JPA, MySQL, HTML5, Bootstrap 5 and Vanilla JavaScript (Fetch API)**.
