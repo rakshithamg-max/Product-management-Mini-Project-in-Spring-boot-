@@ -822,3 +822,202 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 })();
+
+
+
+
+
+/* =====================================================================
+   REST API Endpoints table: click a method button to try the request live
+   ===================================================================== */
+(function () {
+    const BASE = '/api/v1/products';
+    const SAMPLE_BODY = '{\n  "productName": "Sample Product",\n  "category": "Electronics",\n  "price": 999.00,\n  "quantity": 10\n}';
+    const STATUS_TEXT = { 200: 'OK', 201: 'Created', 204: 'No Content', 400: 'Bad Request',
+        404: 'Not Found', 405: 'Method Not Allowed', 500: 'Internal Server Error' };
+
+    const ID_FIELD = { kind: 'path', key: 'productId', label: 'productId', type: 'number', value: '1' };
+    const BODY_FIELD = { kind: 'body', key: 'body' };
+
+    const ENDPOINTS = [
+        { op: 'ProductAdd', method: 'POST', path: BASE, input: 'Body: ProductDTO', output: 'ProductDTO',
+          status: '201 Created', fields: [BODY_FIELD] },
+        { op: 'ProductDisplay', method: 'GET', path: BASE, input: 'None', output: 'List<ProductDTO>',
+          status: '200 OK', fields: [] },
+        { op: 'ProductGetById', method: 'GET', path: BASE + '/{productId}', input: 'Path: productId', output: 'ProductDTO',
+          status: '200 OK', fields: [ID_FIELD] },
+        { op: 'ProductUpdate', method: 'PUT', path: BASE + '/{productId}', input: 'Path: productId, Body: DTO', output: 'ProductDTO',
+          status: '200 OK', fields: [ID_FIELD, BODY_FIELD] },
+        { op: 'ProductDelete', method: 'DELETE', path: BASE + '/{productId}', input: 'Path: productId', output: 'Void',
+          status: '204 No Content', fields: [ID_FIELD] },
+        { op: 'Rep: Price', method: 'GET', path: BASE + '/reports/price', input: 'Query: minPrice', output: 'List<ProductDTO>',
+          status: '200 OK', fields: [{ kind: 'query', key: 'minPrice', label: 'minPrice', type: 'number', value: '100' }] },
+        { op: 'Rep: Category', method: 'GET', path: BASE + '/reports/category', input: 'Query: category', output: 'List<ProductDTO>',
+          status: '200 OK', fields: [{ kind: 'query', key: 'category', label: 'category', type: 'text', value: 'Electronics' }] },
+        { op: 'Rep: Top Stock', method: 'GET', path: BASE + '/reports/top-stock', input: 'Query: limit', output: 'List<ProductDTO>',
+          status: '200 OK', fields: [{ kind: 'query', key: 'limit', label: 'limit', type: 'number', value: '5' }] },
+        { op: 'Summary: Low stock', method: 'GET', path: BASE + '/reports/low-stock', input: 'None', output: 'List<ProductDTO>',
+          status: '200 OK', fields: [] }
+    ];
+
+    function detailHtml(endpoint, i) {
+        let fields = endpoint.fields.map((f) => {
+            const id = 'ep' + i + '-' + f.key;
+            if (f.kind === 'body') {
+                return '<div class="ep-field ep-field-body"><label for="' + id + '">Request body (JSON)</label>'
+                    + '<textarea class="form-control form-control-sm font-monospace" rows="6" spellcheck="false" id="' + id + '">'
+                    + escapeHtml(SAMPLE_BODY) + '</textarea></div>';
+            }
+            return '<div class="ep-field"><label for="' + id + '">' + escapeHtml(f.label) + '</label>'
+                + '<input class="form-control form-control-sm" type="' + f.type + '" id="' + id + '" value="' + escapeHtml(f.value) + '"></div>';
+        }).join('');
+        if (!fields) { fields = '<span class="ep-none">No input needed.</span>'; }
+        return '<div class="ep-fields">' + fields
+            + '<div class="ep-field"><button type="button" class="btn btn-sm btn-primary" data-send="' + i + '" id="epSend' + i + '">Send request</button></div></div>'
+            + '<div class="d-none" id="epResp' + i + '">'
+            + '<div class="d-flex flex-wrap align-items-center gap-2 mt-3">'
+            + '<span class="badge" id="epBadge' + i + '"></span><code id="epLine' + i + '"></code>'
+            + '<span class="small text-muted" id="epTime' + i + '"></span></div>'
+            + '<pre class="ep-resp-pre" id="epBody' + i + '"></pre></div>';
+    }
+
+    function renderTable() {
+        $('epTableBody').innerHTML = ENDPOINTS.map((e, i) =>
+            '<tr class="ep-row">'
+            + '<td>' + escapeHtml(e.op) + '</td>'
+            + '<td><button type="button" class="ep-method ep-m-' + e.method.toLowerCase() + '" data-ep="' + i
+            + '" aria-expanded="false" title="Click to try this request">' + e.method + '</button></td>'
+            + '<td><code class="ep-path">' + escapeHtml(e.path) + '</code></td>'
+            + '<td>' + escapeHtml(e.input) + '</td>'
+            + '<td>' + escapeHtml(e.output) + '</td>'
+            + '<td><span class="ep-pill ep-pill-ok">' + escapeHtml(e.status) + '</span></td>'
+            + '</tr>'
+            + '<tr class="ep-detail d-none" id="epDetail' + i + '"><td colspan="6">' + detailHtml(e, i) + '</td></tr>'
+        ).join('');
+    }
+
+    function paint(i, badgeText, badgeClass, line, time, bodyText) {
+        $('epResp' + i).classList.remove('d-none');
+        $('epBadge' + i).textContent = badgeText;
+        $('epBadge' + i).className = 'badge ' + badgeClass;
+        $('epLine' + i).textContent = line;
+        $('epTime' + i).textContent = time;
+        let shown = bodyText;
+        if (!bodyText) {
+            shown = '(empty response body)';
+        } else {
+            try { shown = JSON.stringify(JSON.parse(bodyText), null, 2); } catch (e) { /* keep raw text */ }
+        }
+        $('epBody' + i).textContent = shown;
+    }
+
+    async function sendRequest(i) {
+        const endpoint = ENDPOINTS[i];
+        let path = endpoint.path;
+        const query = new URLSearchParams();
+        let body;
+
+        for (const f of endpoint.fields) {
+            const el = $('ep' + i + '-' + f.key);
+            if (f.kind === 'path') {
+                const v = el.value.trim();
+                if (!/^\d+$/.test(v) || Number(v) < 1) {
+                    paint(i, 'Input needed', 'text-bg-warning', '', '', 'Enter a valid ' + f.key + ' (a whole number, 1 or more).');
+                    return;
+                }
+                path = path.replace('{' + f.key + '}', v);
+            } else if (f.kind === 'query') {
+                query.append(f.key, el.value.trim());
+            } else {
+                body = el.value;           // sent exactly as typed, so invalid JSON can be tested too
+            }
+        }
+        if (endpoint.method === 'DELETE' && !window.confirm('Delete using the REST API: ' + path + ' ?')) { return; }
+
+        const qs = query.toString();
+        const url = path + (qs ? '?' + qs : '');
+        const options = { method: endpoint.method, headers: { Accept: 'application/json' } };
+        if (body !== undefined) {
+            options.headers['Content-Type'] = 'application/json';
+            options.body = body;
+        }
+
+        const sendBtn = $('epSend' + i);
+        sendBtn.disabled = true;
+        const started = performance.now();
+        try {
+            const response = await fetch(url, options);
+            const text = await response.text();
+            const cls = response.status < 300 ? 'text-bg-success' : response.status < 500 ? 'text-bg-warning' : 'text-bg-danger';
+            paint(i, response.status + ' ' + (STATUS_TEXT[response.status] || ''), cls,
+                endpoint.method + ' ' + url, Math.round(performance.now() - started) + ' ms', text);
+            if (response.ok && endpoint.method !== 'GET') { await loadProducts(); }   // keep the dashboard in sync
+        } catch (error) {
+            paint(i, 'No response', 'text-bg-danger', endpoint.method + ' ' + url, '',
+                'Cannot reach the server. Make sure the Spring Boot application is running.');
+        } finally {
+            sendBtn.disabled = false;
+        }
+    }
+
+    function toggleRow(button) {
+        const i = Number(button.dataset.ep);
+        const row = $('epDetail' + i);
+        const opening = row.classList.contains('d-none');
+        row.classList.toggle('d-none', !opening);
+        button.classList.toggle('is-open', opening);
+        button.setAttribute('aria-expanded', String(opening));
+        if (opening && ENDPOINTS[i].fields.length === 0) { sendRequest(i); }   // no input needed: send straight away
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        renderTable();
+        $('epTableBody').addEventListener('click', (event) => {
+            const methodBtn = event.target.closest('button[data-ep]');
+            if (methodBtn) { toggleRow(methodBtn); return; }
+            const sendBtn = event.target.closest('button[data-send]');
+            if (sendBtn) { sendRequest(Number(sendBtn.dataset.send)); }
+        });
+    });
+})();
+
+function showProductList() {
+    const productSection = document.getElementById('products');
+
+    productSection.classList.remove('d-none');
+
+    productSection.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start'
+    });
+}
+
+// Show Product List Page
+function showProductList() {
+    document.getElementById('overview').classList.add('d-none');
+    document.getElementById('manage').classList.add('d-none');
+    document.getElementById('reports').classList.add('d-none');
+    document.getElementById('endpoints').classList.add('d-none');
+
+    document.getElementById('products').classList.remove('d-none');
+
+    document.getElementById('products').scrollIntoView({
+        behavior: 'smooth',
+        block: 'start'
+    });
+}
+
+// Return to Dashboard
+function showDashboard() {
+    document.getElementById('products').classList.add('d-none');
+    document.getElementById('overview').classList.remove('d-none');
+    document.getElementById('manage').classList.remove('d-none');
+    document.getElementById('reports').classList.remove('d-none');
+    document.getElementById('endpoints').classList.remove('d-none');
+
+    document.getElementById('overview').scrollIntoView({
+        behavior: 'smooth',
+        block: 'start'
+    });
+}
+

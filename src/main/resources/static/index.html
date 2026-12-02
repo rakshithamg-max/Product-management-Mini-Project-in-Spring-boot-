@@ -5,41 +5,79 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Product Management System</title>
     <link rel="stylesheet" href="css/bootstrap.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <div class="app-shell">
 
-    <!-- ============ SIDEBAR ============ -->
-    <aside class="sidebar">
-        <div class="sidebar-brand">
-            <span class="brand-mark">PM</span>
-            <div>
-                <div class="brand-name">Product Management</div>
-                <div class="brand-sub">System</div>
-            </div>
+  
+<!-- ============ SIDEBAR ============ -->
+<aside class="sidebar">
+
+    <div class="sidebar-brand">
+        <span class="brand-mark elegant-p">P</span>
+        <div>
+            <div class="brand-name">PRODEXA</div>
+            <div class="brand-sub">Inventory Management</div>
         </div>
-        <nav class="sidebar-nav" aria-label="Sections">
-            <a href="#overview" class="side-link">Overview</a>
-            <a href="#manage" class="side-link">Add / Edit Product</a>
-            <a href="#products" class="side-link">Products</a>
-            <a href="#reports" class="side-link">Reports</a>
-        </nav>
-                <div class="sidebar-actions">
-            <div class="side-heading">Quick actions</div>
-            <button type="button" class="side-action side-action-add" id="sideAddBtn"><span class="side-icon">&#10133;</span> Add Product</button>
-            <button type="button" class="side-action side-action-edit" id="sideEditBtn"><span class="side-icon">&#9999;&#65039;</span> Edit Product</button>
-            <button type="button" class="side-action side-action-delete" id="sideDeleteBtn"><span class="side-icon">&#128465;&#65039;</span> Delete Product</button>
-        </div>
-        <button type="button" class="btn btn-sm btn-outline-light sidebar-refresh" id="btnRefresh">Refresh data</button>
-    </aside>
+    </div>
+
+    <nav class="sidebar-nav" aria-label="Sections">
+        <a href="#overview" class="side-link"
+           onclick="showDashboard()">Dashboard</a>
+
+        <a href="#manage" class="side-link"
+           onclick="showDashboard()">Add / Edit Product</a>
+
+        <a href="#products" class="side-link"
+           onclick="showProductList()">Products</a>
+
+        <a href="#reports" class="side-link"
+           onclick="showDashboard()">Reports</a>
+
+        <a href="#endpoints" class="side-link"
+           onclick="showDashboard()">REST API</a>
+    </nav>
+
+    <div class="sidebar-actions">
+        <div class="side-heading">Quick actions</div>
+
+        <button type="button"
+                class="side-action side-action-add"
+                id="sideAddBtn">
+            <span class="side-icon">&#10133;</span> Add Product
+        </button>
+
+        <button type="button"
+                class="side-action side-action-edit"
+                id="sideEditBtn">
+            <span class="side-icon">&#9999;&#65039;</span> Edit Product
+        </button>
+
+        <button type="button"
+                class="side-action side-action-delete"
+                id="sideDeleteBtn">
+            <span class="side-icon">&#128465;&#65039;</span> Delete Product
+        </button>
+    </div>
+
+    <button type="button"
+            class="btn btn-sm btn-outline-light sidebar-refresh"
+            id="btnRefresh">
+        Refresh data
+    </button>
+
+</aside>
 
     <!-- ============ CONTENT ============ -->
     <main class="content">
 
         <div class="page-head">
             <div class="page-head-text">
-                <h1 class="page-title">Product Management System</h1>
+                <h1 class="page-title">PRODEXA</h1>
                 <p class="page-sub mb-0">Inventory dashboard &middot; Spring Boot REST API &middot; MySQL</p>
             </div>
             <!-- decorative illustration: shelf with boxes -->
@@ -99,6 +137,30 @@
                 </div></div>
             </div>
         </section>
+        
+        <!-- Dashboard Quick Actions -->
+<section class="dashboard-actions mb-4">
+    <div class="card panel-card">
+        <div class="card-body">
+            <h2 class="panel-title mb-3">Quick Actions</h2>
+
+            <div class="d-flex flex-wrap gap-3">
+                <button type="button" class="btn btn-primary"
+                        onclick="showProductList()">
+                    <span>📦</span> Product List
+                </button>
+
+                <a href="#manage" class="btn btn-outline-primary">
+                    <span>＋</span> Add Product
+                </a>
+
+                <a href="#reports" class="btn btn-outline-primary">
+                    <span>📊</span> View Reports
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
 
         <!-- Add / Edit form (horizontal) -->
         <section id="manage" class="card panel-card mb-4">
@@ -145,7 +207,14 @@
         </section>
 
         <!-- Product list -->
-        <section id="products" class="card panel-card mb-4">
+        <section id="products" class="card panel-card mb-4 d-none">
+    <div class="d-flex justify-content-between align-items-center p-3">
+        <h2 class="panel-title mb-0">Product List</h2>
+        <button type="button" class="btn btn-outline-primary"
+                onclick="showDashboard()">
+            ← Back to Dashboard
+        </button>
+    </div>
             <div class="card-header panel-header d-flex flex-wrap align-items-center justify-content-between gap-2">
                 <h2 class="panel-title mb-0">Products</h2>
                 <div id="activeFilter" class="d-none">
@@ -291,8 +360,119 @@
                 </div>
             </div>
         </section>
+        
 
-        <footer class="app-footer text-center py-2">Product Management System &middot; Mini Project</footer>
+        
+        
+<!-- REST API endpoints (click a method button to try it live) -->
+        <section id="endpoints" class="card panel-card mb-4" aria-labelledby="epHeading">
+            <div class="card-body">
+                <h2 class="ep-title" id="epHeading">&#128268; REST API Endpoints</h2>
+                <p class="ep-sub">&#128070; Click a method button (GET, POST, PUT, DELETE) to try that request live.</p>
+                <div class="table-responsive">
+                    <table class="table ep-table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Operation</th>
+                                <th>HTTP</th>
+                                <th>Path</th>
+                                <th>Input (payload / query)</th>
+                                <th>Output body</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        
+<tbody id="epTableBody">
+    <tr>
+        <td>ProductAdd</td>
+        <td><span class="badge text-bg-success px-3 py-2">POST</span></td>
+        <td><code>/api/v1/products</code></td>
+        <td>Body: ProductDTO</td>
+        <td>ProductDTO</td>
+        <td><span class="badge rounded-pill text-bg-success">201 Created</span></td>
+    </tr>
+    <tr>
+        <td>ProductDisplay</td>
+        <td><span class="badge text-bg-primary px-3 py-2">GET</span></td>
+        <td><code>/api/v1/products</code></td>
+        <td>None</td>
+        <td>List&lt;ProductDTO&gt;</td>
+        <td><span class="badge rounded-pill text-bg-success">200 OK</span></td>
+    </tr>
+    <tr>
+        <td>ProductGetById</td>
+        <td><span class="badge text-bg-primary px-3 py-2">GET</span></td>
+        <td><code>/api/v1/products/{id}</code></td>
+        <td>Path: id</td>
+        <td>ProductDTO</td>
+        <td><span class="badge rounded-pill text-bg-success">200 OK</span></td>
+    </tr>
+    <tr>
+        <td>ProductUpdate</td>
+        <td><span class="badge text-bg-warning px-3 py-2">PUT</span></td>
+        <td><code>/api/v1/products/{id}</code></td>
+        <td>Path: id, Body: DTO</td>
+        <td>ProductDTO</td>
+        <td><span class="badge rounded-pill text-bg-success">200 OK</span></td>
+    </tr>
+    <tr>
+        <td>ProductDelete</td>
+        <td><span class="badge text-bg-danger px-3 py-2">DELETE</span></td>
+        <td><code>/api/v1/products/{id}</code></td>
+        <td>Path: id</td>
+        <td>Void</td>
+        <td><span class="badge rounded-pill text-bg-success">204 No Content</span></td>
+    </tr>
+    <tr>
+        <td>Report: Price</td>
+        <td><span class="badge text-bg-primary px-3 py-2">GET</span></td>
+        <td><code>/api/v1/products/reports/price</code></td>
+        <td>Query: minPrice</td>
+        <td>List&lt;ProductDTO&gt;</td>
+        <td><span class="badge rounded-pill text-bg-success">200 OK</span></td>
+    </tr>
+    <tr>
+        <td>Report: Category</td>
+        <td><span class="badge text-bg-primary px-3 py-2">GET</span></td>
+        <td><code>/api/v1/products/reports/category</code></td>
+        <td>Query: category</td>
+        <td>List&lt;ProductDTO&gt;</td>
+        <td><span class="badge rounded-pill text-bg-success">200 OK</span></td>
+    </tr>
+    <tr>
+        <td>Report: Top Stock</td>
+        <td><span class="badge text-bg-primary px-3 py-2">GET</span></td>
+        <td><code>/api/v1/products/reports/top-stock</code></td>
+        <td>Query: limit</td>
+        <td>List&lt;ProductDTO&gt;</td>
+        <td><span class="badge rounded-pill text-bg-success">200 OK</span></td>
+    </tr>
+    <tr>
+        <td>Report: Low Stock</td>
+        <td><span class="badge text-bg-primary px-3 py-2">GET</span></td>
+        <td><code>/api/v1/products/reports/low-stock</code></td>
+        <td>None</td>
+        <td>List&lt;ProductDTO&gt;</td>
+        <td><span class="badge rounded-pill text-bg-success">200 OK</span></td>
+    </tr>
+</tbody>
+
+                    </table>
+                </div>
+                <p class="ep-footnote">
+                    Error responses:
+                    <span class="ep-pill ep-pill-err">400 Bad Request</span>
+                    for invalid input (e.g. empty name or category, price outside 0.01&ndash;100000, negative quantity, limit below 1) and
+                    <span class="ep-pill ep-pill-err">404 Not Found</span>
+                    when the product id does not exist.
+                </p>
+            </div>
+        </section>
+
+
+        <footer class="app-footer text-center py-2">
+    PRODEXA &middot; Inventory Management
+</footer>
     </main>
 </div>
 

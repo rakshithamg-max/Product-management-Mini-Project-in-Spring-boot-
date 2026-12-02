@@ -425,3 +425,57 @@ button[data-action="delete"]::before { content: "\1F5D1\FE0F "; }
         transform: none !important;
     }
 }
+
+/* ===== PRODEXA Elegant Logo ===== */
+
+.elegant-p {
+    font-family: 'Playfair Display', serif !important;
+    font-size: 38px !important;
+    font-weight: 700 !important;
+    font-style: italic;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    color: #17403e;
+}
+
+
+/* ===== REST API endpoints table ===== */
+.side-link[href="#api"]::before { content: "\1F50C "; }
+.side-link[href="#endpoints"]::before { content: "\1F50C "; }
+.ep-title { font-size: 1.35rem; font-weight: 700; margin: 0; color: #1e293b; }
+.ep-sub { color: #64748b; margin: 0.25rem 0 1rem; }
+.table.ep-table > thead > tr > th {
+    background: #f8fafc; color: #64748b;
+    font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+    white-space: nowrap; border-bottom: 1px solid #e2e8f0; padding: 0.8rem 0.75rem;
+}
+.table.ep-table > tbody > tr > td { padding: 0.7rem 0.75rem; border-color: #eef2f7; color: #1e293b; }
+.ep-method {
+    border: 0; color: #fff; font-weight: 800; font-size: 0.78rem; letter-spacing: 0.03em;
+    min-width: 86px; padding: 0.35rem 1rem; border-radius: 6px; cursor: pointer;
+    transition: filter 0.15s;
+}
+.ep-method:hover { filter: brightness(1.12); }
+.ep-method:active { transform: translateY(1px); }
+.ep-method.is-open { box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.25); }
+.ep-m-get { background: #2563eb; }
+.ep-m-post { background: #16a34a; }
+.ep-m-put { background: #d97706; }
+.ep-m-delete { background: #dc2626; }
+.ep-path { background: #f1f5f9; color: #0f766e; padding: 0.15rem 0.45rem; border-radius: 4px; font-size: 0.85rem; white-space: nowrap; }
+.ep-pill { display: inline-block; padding: 0.15rem 0.6rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600; white-space: nowrap; }
+.ep-pill-ok { background: #dcfce7; color: #166534; }
+.ep-pill-err { background: #fee2e2; color: #991b1b; }
+.ep-footnote { color: #64748b; margin: 1rem 0 0; font-size: 0.92rem; }
+.table.ep-table > tbody > tr.ep-detail > td { background: #f8fafc; padding: 1rem 1.1rem; }
+.ep-fields { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: flex-end; }
+.ep-field label { display: block; font-size: 0.78rem; font-weight: 700; color: #475569; margin-bottom: 0.2rem; }
+.ep-field input { min-width: 150px; }
+.ep-field-body { flex: 1 1 320px; max-width: 460px; }
+.ep-none { color: #64748b; font-size: 0.9rem; align-self: center; }
+.ep-resp-pre {
+    background: #0f172a; color: #e2e8f0; border-radius: 8px;
+    padding: 1rem; margin: 0.5rem 0 0; max-height: 320px; overflow: auto; font-size: 0.85rem;
+}
