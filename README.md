@@ -67,7 +67,18 @@ REST API + dashboard built with **Java 17, Spring Boot 3, Spring Data JPA, MySQL
 |---|---|
 | Frontend dashboard | http://localhost:8080/ |
 | API base URL | http://localhost:8080/api/v1/products |
+## 🌐 Live Demo
 
+**[Product Management System – Open Live Application](https://product-management-system-production-f257ee99.up.railway.app/)**
+
+The application is deployed on Railway using Spring Boot and MySQL.
+
+**Features:**
+- Product management (Add, View, Update, Delete)
+- Inventory dashboard
+- Product search and filtering
+- Stock management and reports
+- REST API integration
 ### API endpoints
 
 | Operation | Method | Endpoint | Body / params | Success status |
