@@ -210,3 +210,8 @@ Run in Eclipse: right-click the project -> **Run As -> JUnit Test** (or **Run As
 - [ ] Low-stock (quantity < 5) rows show the red badge
 - [ ] Data is still there after restarting the application (persisted in MySQL)
 - [ ] You can explain the 3 layers: Controller -> Service -> Repository -> MySQL, plus DTO and exception handler
+
+
+## 🌐 Live Demo
+
+**[Product Management System – Open Live Application](https://product-management-system-production-f257ee99.up.railway.app/)**
