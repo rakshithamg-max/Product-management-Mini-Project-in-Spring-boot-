@@ -220,4 +220,4 @@ Run in Eclipse: right-click the project -> **Run As -> JUnit Test** (or **Run As
 
 ## 🌐 Live Demo
 
-**[Product Management System – Open Live Application](https://product-management-system-production-f257ee99.up.railway.app/)**
+https://product-management-system-production-f257ee99.up.railway.app/
