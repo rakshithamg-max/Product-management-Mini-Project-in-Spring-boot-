@@ -1,13 +1,16 @@
+
 /* =====================================================================
    Product Management System - frontend logic (Vanilla JS + Fetch API)
    Talks to the Spring Boot REST API at /api/v1/products
    ===================================================================== */
+
 'use strict';
 
 const API_BASE = '/api/v1/products';
-const LOW_STOCK_LIMIT = 5; // quantity below this value = low stock
+const LOW_STOCK_LIMIT = 5;
 
 /* ----------------------------- State ----------------------------- */
+
 let allProducts = [];
 let tableSource = [];
 let deleteTarget = null;
@@ -16,6 +19,7 @@ let deleteModal = null;
 const $ = (id) => document.getElementById(id);
 
 /* ----------------------------- Helpers ----------------------------- */
+
 class ApiError extends Error {
     constructor(message, status, fieldErrors) {
         super(message);
@@ -42,7 +46,6 @@ function formatPrice(value) {
     return currencyFormat.format(Number(value));
 }
 
-/* Wrapper around fetch(): returns parsed JSON (or null for 204) and throws ApiError on failure. */
 async function apiRequest(url, options = {}) {
     const headers = { Accept: 'application/json' };
 
@@ -95,6 +98,7 @@ async function apiRequest(url, options = {}) {
 }
 
 /* ----------------------------- Alerts / loading ----------------------------- */
+
 function showAlert(type, message) {
     const alert = document.createElement('div');
     alert.className = 'alert alert-' + type + ' alert-dismissible fade show';
@@ -124,6 +128,7 @@ function setLoading(isLoading) {
 }
 
 /* ----------------------------- Stock status ----------------------------- */
+
 function isLowStock(quantity) {
     return Number(quantity) < LOW_STOCK_LIMIT;
 }
@@ -143,12 +148,15 @@ function stockBadge(quantity) {
 }
 
 /* ----------------------------- Rendering ----------------------------- */
+
 function renderDashboardSummary() {
     const totalProducts = allProducts.length;
+
     const totalQuantity = allProducts.reduce(
         (sum, p) => sum + Number(p.quantity),
         0
     );
+
     const lowStockCount = allProducts.filter(
         (p) => isLowStock(p.quantity)
     ).length;
@@ -158,20 +166,118 @@ function renderDashboardSummary() {
     $('statLow').textContent = lowStockCount.toLocaleString('en-IN');
 }
 
+const CATEGORIES = [
+    'Electronics',
+    'Stationery',
+    'Furniture',
+    'Clothing',
+    'Groceries',
+    'Books',
+    'Toys',
+    'Sports',
+    'Home Appliances',
+    'Beauty & Personal Care',
+    'Health',
+    'Other'
+];
+
+/* Fill category dropdown and handle custom categories. */
+
+function renderCategoryOptions(extra) {
+    const select = $('category');
+    const customInput = $('customCategory');
+
+    const current = String(extra || select.value || '');
+    const list = [...CATEGORIES];
+
+    // Preserve older/custom categories when editing products.
+    if (
+        current &&
+        !list.some((c) => c.toLowerCase() === current.toLowerCase())
+    ) {
+        const otherIndex = list.findIndex(
+            (c) => c.toLowerCase() === 'other'
+        );
+
+        list.splice(
+            otherIndex === -1 ? list.length : otherIndex,
+            0,
+            current
+        );
+    }
+
+    select.innerHTML =
+        '<option value="">Select category</option>' +
+        list.map((c) =>
+            '<option value="' + escapeHtml(c) + '">' +
+            escapeHtml(c) +
+            '</option>'
+        ).join('');
+
+    const match = list.find(
+        (c) => c.toLowerCase() === current.toLowerCase()
+    );
+
+    select.value = match || '';
+
+    const isOther = select.value.toLowerCase() === 'other';
+
+    customInput.classList.toggle('d-none', !isOther);
+    customInput.required = isOther;
+
+    if (!isOther) {
+        customInput.value = '';
+    }
+}
+
+/* Fill category suggestions and filter/report dropdowns. */
+
 function renderCategorySuggestions() {
     const categories = [
-        ...new Set(allProducts.map((p) => p.category))
+        ...new Set([
+            ...CATEGORIES,
+            ...allProducts.map((p) => p.category)
+        ])
     ].sort((a, b) => a.localeCompare(b));
 
     $('categoryList').innerHTML = categories
-        .map((c) => '<option value="' + escapeHtml(c) + '"></option>')
+        .map((c) =>
+            '<option value="' + escapeHtml(c) + '"></option>'
+        )
         .join('');
+
+    const options = categories
+        .map((c) =>
+            '<option value="' + escapeHtml(c) + '">' +
+            escapeHtml(c) +
+            '</option>'
+        )
+        .join('');
+
+    [
+        ['filterCategory', 'All categories'],
+        ['reportCategory', 'Select category']
+    ].forEach(([id, label]) => {
+        const select = $(id);
+
+        if (!select || select.tagName !== 'SELECT') {
+            return;
+        }
+
+        const current = select.value;
+
+        select.innerHTML =
+            '<option value="">' + label + '</option>' + options;
+
+        select.value = current;
+    });
 }
 
 function productRowHtml(p, withActions) {
     const low = isLowStock(p.quantity);
 
-    let html = '<tr class="' + (low ? 'low-stock-row' : '') + '">' +
+    let html =
+        '<tr class="' + (low ? 'low-stock-row' : '') + '">' +
         '<td>' + escapeHtml(p.productId) + '</td>' +
         '<td class="fw-semibold">' + escapeHtml(p.productName) + '</td>' +
         '<td>' + escapeHtml(p.category) + '</td>' +
@@ -180,9 +286,14 @@ function productRowHtml(p, withActions) {
         '<td>' + stockBadge(p.quantity) + '</td>';
 
     if (withActions) {
-        html += '<td class="text-end action-buttons">' +
-            '<button type="button" class="btn btn-sm btn-outline-primary me-1" data-action="edit" data-id="' + escapeHtml(p.productId) + '">Edit</button>' +
-            '<button type="button" class="btn btn-sm btn-outline-danger" data-action="delete" data-id="' + escapeHtml(p.productId) + '">Delete</button>' +
+        html +=
+            '<td class="text-end action-buttons">' +
+            '<button type="button" class="btn btn-sm btn-outline-primary me-1" ' +
+            'data-action="edit" data-id="' + escapeHtml(p.productId) + '">' +
+            'Edit</button>' +
+            '<button type="button" class="btn btn-sm btn-outline-danger" ' +
+            'data-action="delete" data-id="' + escapeHtml(p.productId) + '">' +
+            'Delete</button>' +
             '</td>';
     }
 
@@ -214,10 +325,12 @@ function renderProductTable() {
     if (empty) {
         if (allProducts.length === 0) {
             $('emptyTitle').textContent = 'No products yet';
-            $('emptyText').textContent = 'Use the form to add your first product.';
+            $('emptyText').textContent =
+                'Use the form to add your first product.';
         } else {
             $('emptyTitle').textContent = 'No matching products';
-            $('emptyText').textContent = 'Try a different search or filter, or choose Show all.';
+            $('emptyText').textContent =
+                'Try a different search or filter, or choose Show all.';
         }
     }
 }
@@ -229,7 +342,6 @@ function setActiveFilter(label) {
 
 /* ----------------------------- API functions ----------------------------- */
 
-/* GET all products and refresh the table, summary cards and category suggestions. */
 async function loadProducts() {
     setLoading(true);
 
@@ -248,7 +360,6 @@ async function loadProducts() {
     }
 }
 
-/* POST a new product. */
 async function addProduct(payload) {
     const created = await apiRequest(API_BASE, {
         method: 'POST',
@@ -264,12 +375,10 @@ async function addProduct(payload) {
     return created;
 }
 
-/* GET one product by ID. */
 async function getProductById(productId) {
     return apiRequest(API_BASE + '/' + encodeURIComponent(productId));
 }
 
-/* PUT (update) an existing product. */
 async function updateProduct(productId, payload) {
     const updated = await apiRequest(
         API_BASE + '/' + encodeURIComponent(productId),
@@ -279,11 +388,14 @@ async function updateProduct(productId, payload) {
         }
     );
 
-    showAlert('success', 'Product "' + updated.productName + '" was updated.');
+    showAlert(
+        'success',
+        'Product "' + updated.productName + '" was updated.'
+    );
+
     return updated;
 }
 
-/* DELETE a product. */
 async function deleteProduct(productId) {
     await apiRequest(API_BASE + '/' + encodeURIComponent(productId), {
         method: 'DELETE'
@@ -292,7 +404,6 @@ async function deleteProduct(productId) {
     showAlert('success', 'Product ' + productId + ' was deleted.');
 }
 
-/* GET products priced at or above minPrice. Returns an array. */
 function filterByPrice(minPrice) {
     const params = new URLSearchParams({ minPrice: minPrice });
     return apiRequest(API_BASE + '/reports/price?' + params.toString());
@@ -308,13 +419,19 @@ function loadTopStock(limit) {
     return apiRequest(API_BASE + '/reports/top-stock?' + params.toString());
 }
 
-/* GET products with quantity below 5. Returns an array. */
 function loadLowStock() {
     return apiRequest(API_BASE + '/reports/low-stock');
 }
 
 /* ----------------------------- Form handling ----------------------------- */
-const FIELD_IDS = ['productName', 'category', 'price', 'quantity'];
+
+const FIELD_IDS = [
+    'productName',
+    'category',
+    'customCategory',
+    'price',
+    'quantity'
+];
 
 function clearFieldErrors() {
     FIELD_IDS.forEach((id) => {
@@ -328,14 +445,28 @@ function setFieldError(id, message) {
     $(id + 'Error').textContent = message;
 }
 
-/* Validates the form. Returns the payload, or null when something is invalid. */
+/* Validate form and return the product payload. */
+
 function validateForm() {
     clearFieldErrors();
 
     let valid = true;
 
     const productName = $('productName').value.trim();
-    const category = $('category').value.trim();
+
+    const selectedCategory = $('category').value.trim();
+
+    // If Other is selected, use the user's custom category.
+    const isOther = selectedCategory.toLowerCase() === 'other';
+
+    const category = isOther
+        ? $('customCategory').value.trim()
+        : selectedCategory;
+
+    const categoryField = isOther
+        ? 'customCategory'
+        : 'category';
+
     const priceText = $('price').value.trim();
     const quantityText = $('quantity').value.trim();
 
@@ -348,32 +479,60 @@ function validateForm() {
     }
 
     if (!category) {
-        setFieldError('category', 'Enter a category.');
+        setFieldError(
+            categoryField,
+            isOther
+                ? 'Enter your custom category.'
+                : 'Select a category.'
+        );
+
+        valid = false;
+    } else if (/\d/.test(category)) {
+        setFieldError(
+            categoryField,
+            'Category must not contain numbers.'
+        );
+
         valid = false;
     } else if (category.length > 100) {
-        setFieldError('category', 'Use at most 100 characters.');
+        setFieldError(
+            categoryField,
+            'Use at most 100 characters.'
+        );
+
         valid = false;
     }
 
-	if (!priceText) {
-	    setFieldError('price', 'Enter a price.');
-	    valid = false;
-	} else if (!/^\d{1,8}(\.\d{1,2})?$/.test(priceText)) {
-	    setFieldError('price', 'Use a positive number with at most 2 decimal places.');
-	    valid = false;
-	} else if (Number(priceText) <= 0) {
-	    setFieldError('price', 'Price must be greater than 0.00.');
-	    valid = false;
-	} else if (Number(priceText) > 99999) {
-	    setFieldError('price', 'Price must not exceed 99999.');
-	    valid = false;
-	}
+    if (!priceText) {
+        setFieldError('price', 'Enter a price.');
+        valid = false;
+    } else if (!/^\d{1,8}(\.\d{1,2})?$/.test(priceText)) {
+        setFieldError(
+            'price',
+            'Use a positive number with at most 2 decimal places.'
+        );
+
+        valid = false;
+    } else if (Number(priceText) <= 0) {
+        setFieldError('price', 'Price must be greater than 0.00.');
+        valid = false;
+    } else if (Number(priceText) > 99999) {
+        setFieldError('price', 'Price must not exceed 99999.');
+        valid = false;
+    }
 
     if (!quantityText) {
         setFieldError('quantity', 'Enter a quantity.');
         valid = false;
-    } else if (!/^\d+$/.test(quantityText) || Number(quantityText) > 2147483647) {
-        setFieldError('quantity', 'Quantity must be a whole number, 0 or more.');
+    } else if (
+        !/^\d+$/.test(quantityText) ||
+        Number(quantityText) > 2147483647
+    ) {
+        setFieldError(
+            'quantity',
+            'Quantity must be a whole number, 0 or more.'
+        );
+
         valid = false;
     }
 
@@ -391,7 +550,15 @@ function validateForm() {
 
 function resetForm() {
     $('productForm').reset();
+
+    renderCategoryOptions('');
+
     $('productId').value = '';
+
+    $('customCategory').value = '';
+    $('customCategory').classList.add('d-none');
+    $('customCategory').required = false;
+
     clearFieldErrors();
 
     $('formTitle').textContent = 'Add product';
@@ -404,13 +571,22 @@ function fillFormForEdit(product) {
 
     $('productId').value = product.productId;
     $('productName').value = product.productName;
-    $('category').value = product.category;
+
+    renderCategoryOptions(product.category);
+
+    // Existing custom categories are restored as selected categories.
     $('price').value = product.price;
     $('quantity').value = product.quantity;
 
-    $('formTitle').textContent = 'Edit product #' + product.productId;
+    $('formTitle').textContent =
+        'Edit product #' + product.productId;
+
     $('saveBtn').textContent = 'Update product';
     $('formCard').classList.add('editing');
+
+    if (!document.getElementById('products').classList.contains('d-none')) {
+        showDashboard();
+    }
 
     $('formCard').scrollIntoView({
         behavior: 'smooth',
@@ -443,11 +619,21 @@ async function handleFormSubmit(event) {
 
         resetForm();
         await loadProducts();
+
     } catch (error) {
         if (error.fieldErrors) {
             Object.entries(error.fieldErrors).forEach(([field, message]) => {
-                if (FIELD_IDS.includes(field)) {
-                    setFieldError(field, message);
+
+                // If the backend reports category error while Other is selected,
+                // display the error under the custom category input.
+                const targetField =
+                    field === 'category' &&
+                    $('category').value.toLowerCase() === 'other'
+                        ? 'customCategory'
+                        : field;
+
+                if (FIELD_IDS.includes(targetField)) {
+                    setFieldError(targetField, message);
                 }
             });
         }
@@ -462,12 +648,14 @@ async function handleFormSubmit(event) {
             resetForm();
             await loadProducts();
         }
+
     } finally {
         saveBtn.disabled = false;
     }
 }
 
 /* ----------------------------- Table actions ----------------------------- */
+
 async function handleEdit(productId) {
     try {
         const product = await getProductById(productId);
@@ -514,8 +702,10 @@ async function confirmDelete() {
         if ($('productId').value === String(target.productId)) {
             resetForm();
         }
+
     } catch (error) {
         showAlert('danger', 'Delete failed. ' + error.message);
+
     } finally {
         btn.disabled = false;
         deleteTarget = null;
@@ -525,15 +715,19 @@ async function confirmDelete() {
 }
 
 /* ----------------------------- Table filters ----------------------------- */
+
 async function applyTableFilter(fetcher, label) {
     setLoading(true);
 
     try {
         tableSource = await fetcher();
+
         setActiveFilter(label);
         renderProductTable();
+
     } catch (error) {
         showAlert('danger', 'Filter failed. ' + error.message);
+
     } finally {
         setLoading(false);
     }
@@ -557,7 +751,7 @@ function handleCategoryFilter() {
     const text = $('filterCategory').value.trim();
 
     if (!text) {
-        showAlert('warning', 'Enter a category to filter by.');
+        showAlert('warning', 'Select a category to filter by.');
         return;
     }
 
@@ -576,6 +770,7 @@ function clearTableFilters() {
 }
 
 /* ----------------------------- Reports ----------------------------- */
+
 async function showReport(title, fetcher) {
     $('reportResult').classList.remove('d-none');
     $('reportTitle').textContent = title;
@@ -590,12 +785,16 @@ async function showReport(title, fetcher) {
             .join('');
 
         $('reportEmpty').classList.toggle('d-none', rows.length > 0);
-        $('reportTitle').textContent = title + ' (' + rows.length + ' found)';
+
+        $('reportTitle').textContent =
+            title + ' (' + rows.length + ' found)';
+
     } catch (error) {
         $('reportTableBody').innerHTML = '';
         $('reportResult').classList.add('d-none');
 
         showAlert('danger', 'Report failed. ' + error.message);
+
     } finally {
         $('reportLoading').classList.add('d-none');
     }
@@ -607,7 +806,11 @@ function handlePriceReport(event) {
     const text = $('reportMinPrice').value.trim();
 
     if (text === '' || isNaN(Number(text)) || Number(text) < 0) {
-        showAlert('warning', 'Enter a minimum price of 0 or more for the price report.');
+        showAlert(
+            'warning',
+            'Enter a minimum price of 0 or more for the price report.'
+        );
+
         return;
     }
 
@@ -623,7 +826,11 @@ function handleCategoryReport(event) {
     const text = $('reportCategory').value.trim();
 
     if (!text) {
-        showAlert('warning', 'Enter a category for the category report.');
+        showAlert(
+            'warning',
+            'Select a category for the category report.'
+        );
+
         return;
     }
 
@@ -639,7 +846,11 @@ function handleTopStockReport(event) {
     const text = $('reportLimit').value.trim();
 
     if (!/^\d+$/.test(text) || Number(text) < 1) {
-        showAlert('warning', 'Enter a whole number of 1 or more for the top-stock report.');
+        showAlert(
+            'warning',
+            'Enter a whole number of 1 or more for the top-stock report.'
+        );
+
         return;
     }
 
@@ -657,16 +868,47 @@ function handleLowStockReport() {
 }
 
 /* ----------------------------- Init ----------------------------- */
+
 document.addEventListener('DOMContentLoaded', () => {
     deleteModal = new bootstrap.Modal($('deleteModal'));
 
     $('productForm').addEventListener('submit', handleFormSubmit);
+
+    renderCategoryOptions('');
+
+    // Show or hide custom category input when dropdown changes.
+    $('category').addEventListener('change', function () {
+        const customInput = $('customCategory');
+
+        const isOther = this.value.toLowerCase() === 'other';
+
+        customInput.classList.toggle('d-none', !isOther);
+        customInput.required = isOther;
+
+        if (isOther) {
+            customInput.focus();
+        } else {
+            customInput.value = '';
+            customInput.classList.remove('is-invalid');
+            $('customCategoryError').textContent = '';
+        }
+
+        $('category').classList.remove('is-invalid');
+        $('categoryError').textContent = '';
+    });
+
+    $('customCategory').addEventListener('input', () => {
+        $('customCategory').classList.remove('is-invalid');
+        $('customCategoryError').textContent = '';
+    });
+
     $('resetBtn').addEventListener('click', resetForm);
-	$('price').addEventListener('input', function () {
-	    if (Number(this.value) > 99999) {
-	        this.value = this.value.slice(0, -1);
-	    }
-	});
+
+    $('price').addEventListener('input', function () {
+        if (Number(this.value) > 99999) {
+            this.value = this.value.slice(0, -1);
+        }
+    });
 
     $('productTableBody').addEventListener('click', (event) => {
         const button = event.target.closest('button[data-action]');
@@ -721,6 +963,7 @@ document.addEventListener('DOMContentLoaded', () => {
 /* =====================================================================
    Sidebar quick actions: Add / Edit by ID / Delete by ID
    ===================================================================== */
+
 (function () {
     let idModal = null;
     let idAction = null;
@@ -755,7 +998,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (!/^\d+$/.test(text) || Number(text) < 1) {
             $('lookupId').classList.add('is-invalid');
-            $('lookupIdError').textContent = 'Enter a valid Product ID (1 or more).';
+            $('lookupIdError').textContent =
+                'Enter a valid Product ID (1 or more).';
+
             return;
         }
 
@@ -765,11 +1010,14 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             pendingProduct = await getProductById(text);
             idModal.hide();
+
         } catch (error) {
             $('lookupId').classList.add('is-invalid');
+
             $('lookupIdError').textContent = error.status === 404
                 ? 'No product found with ID ' + text + '.'
                 : error.message;
+
         } finally {
             submit.disabled = false;
         }
@@ -780,10 +1028,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         $('sideAddBtn').addEventListener('click', () => {
             resetForm();
-            $('manage').scrollIntoView({
-                behavior: 'smooth',
-                block: 'start'
-            });
+            showDashboard('manage');
             $('productName').focus({ preventScroll: true });
         });
 
@@ -823,76 +1068,207 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 })();
 
-
-
-
-
 /* =====================================================================
    REST API Endpoints table: click a method button to try the request live
    ===================================================================== */
+
 (function () {
     const BASE = '/api/v1/products';
-    const SAMPLE_BODY = '{\n  "productName": "Sample Product",\n  "category": "Electronics",\n  "price": 999.00,\n  "quantity": 10\n}';
-    const STATUS_TEXT = { 200: 'OK', 201: 'Created', 204: 'No Content', 400: 'Bad Request',
-        404: 'Not Found', 405: 'Method Not Allowed', 500: 'Internal Server Error' };
 
-    const ID_FIELD = { kind: 'path', key: 'productId', label: 'productId', type: 'number', value: '1' };
-    const BODY_FIELD = { kind: 'body', key: 'body' };
+    const SAMPLE_BODY = '{\n' +
+        '  "productName": "Sample Product",\n' +
+        '  "category": "Electronics",\n' +
+        '  "price": 999.00,\n' +
+        '  "quantity": 10\n' +
+        '}';
+
+    const STATUS_TEXT = {
+        200: 'OK',
+        201: 'Created',
+        204: 'No Content',
+        400: 'Bad Request',
+        404: 'Not Found',
+        405: 'Method Not Allowed',
+        500: 'Internal Server Error'
+    };
+
+    const ID_FIELD = {
+        kind: 'path',
+        key: 'productId',
+        label: 'productId',
+        type: 'number',
+        value: '1'
+    };
+
+    const BODY_FIELD = {
+        kind: 'body',
+        key: 'body'
+    };
 
     const ENDPOINTS = [
-        { op: 'ProductAdd', method: 'POST', path: BASE, input: 'Body: ProductDTO', output: 'ProductDTO',
-          status: '201 Created', fields: [BODY_FIELD] },
-        { op: 'ProductDisplay', method: 'GET', path: BASE, input: 'None', output: 'List<ProductDTO>',
-          status: '200 OK', fields: [] },
-        { op: 'ProductGetById', method: 'GET', path: BASE + '/{productId}', input: 'Path: productId', output: 'ProductDTO',
-          status: '200 OK', fields: [ID_FIELD] },
-        { op: 'ProductUpdate', method: 'PUT', path: BASE + '/{productId}', input: 'Path: productId, Body: DTO', output: 'ProductDTO',
-          status: '200 OK', fields: [ID_FIELD, BODY_FIELD] },
-        { op: 'ProductDelete', method: 'DELETE', path: BASE + '/{productId}', input: 'Path: productId', output: 'Void',
-          status: '204 No Content', fields: [ID_FIELD] },
-        { op: 'Rep: Price', method: 'GET', path: BASE + '/reports/price', input: 'Query: minPrice', output: 'List<ProductDTO>',
-          status: '200 OK', fields: [{ kind: 'query', key: 'minPrice', label: 'minPrice', type: 'number', value: '100' }] },
-        { op: 'Rep: Category', method: 'GET', path: BASE + '/reports/category', input: 'Query: category', output: 'List<ProductDTO>',
-          status: '200 OK', fields: [{ kind: 'query', key: 'category', label: 'category', type: 'text', value: 'Electronics' }] },
-        { op: 'Rep: Top Stock', method: 'GET', path: BASE + '/reports/top-stock', input: 'Query: limit', output: 'List<ProductDTO>',
-          status: '200 OK', fields: [{ kind: 'query', key: 'limit', label: 'limit', type: 'number', value: '5' }] },
-        { op: 'Summary: Low stock', method: 'GET', path: BASE + '/reports/low-stock', input: 'None', output: 'List<ProductDTO>',
-          status: '200 OK', fields: [] }
+        {
+            op: 'ProductAdd',
+            method: 'POST',
+            path: BASE,
+            input: 'Body: ProductDTO',
+            output: 'ProductDTO',
+            status: '201 Created',
+            fields: [BODY_FIELD]
+        },
+        {
+            op: 'ProductDisplay',
+            method: 'GET',
+            path: BASE,
+            input: 'None',
+            output: 'List<ProductDTO>',
+            status: '200 OK',
+            fields: []
+        },
+        {
+            op: 'ProductGetById',
+            method: 'GET',
+            path: BASE + '/{productId}',
+            input: 'Path: productId',
+            output: 'ProductDTO',
+            status: '200 OK',
+            fields: [ID_FIELD]
+        },
+        {
+            op: 'ProductUpdate',
+            method: 'PUT',
+            path: BASE + '/{productId}',
+            input: 'Path: productId, Body: DTO',
+            output: 'ProductDTO',
+            status: '200 OK',
+            fields: [ID_FIELD, BODY_FIELD]
+        },
+        {
+            op: 'ProductDelete',
+            method: 'DELETE',
+            path: BASE + '/{productId}',
+            input: 'Path: productId',
+            output: 'Void',
+            status: '204 No Content',
+            fields: [ID_FIELD]
+        },
+        {
+            op: 'Rep: Price',
+            method: 'GET',
+            path: BASE + '/reports/price',
+            input: 'Query: minPrice',
+            output: 'List<ProductDTO>',
+            status: '200 OK',
+            fields: [
+                {
+                    kind: 'query',
+                    key: 'minPrice',
+                    label: 'minPrice',
+                    type: 'number',
+                    value: '100'
+                }
+            ]
+        },
+        {
+            op: 'Rep: Category',
+            method: 'GET',
+            path: BASE + '/reports/category',
+            input: 'Query: category',
+            output: 'List<ProductDTO>',
+            status: '200 OK',
+            fields: [
+                {
+                    kind: 'query',
+                    key: 'category',
+                    label: 'category',
+                    type: 'text',
+                    value: 'Electronics'
+                }
+            ]
+        },
+        {
+            op: 'Rep: Top Stock',
+            method: 'GET',
+            path: BASE + '/reports/top-stock',
+            input: 'Query: limit',
+            output: 'List<ProductDTO>',
+            status: '200 OK',
+            fields: [
+                {
+                    kind: 'query',
+                    key: 'limit',
+                    label: 'limit',
+                    type: 'number',
+                    value: '5'
+                }
+            ]
+        },
+        {
+            op: 'Summary: Low stock',
+            method: 'GET',
+            path: BASE + '/reports/low-stock',
+            input: 'None',
+            output: 'List<ProductDTO>',
+            status: '200 OK',
+            fields: []
+        }
     ];
 
     function detailHtml(endpoint, i) {
         let fields = endpoint.fields.map((f) => {
             const id = 'ep' + i + '-' + f.key;
+
             if (f.kind === 'body') {
-                return '<div class="ep-field ep-field-body"><label for="' + id + '">Request body (JSON)</label>'
-                    + '<textarea class="form-control form-control-sm font-monospace" rows="6" spellcheck="false" id="' + id + '">'
-                    + escapeHtml(SAMPLE_BODY) + '</textarea></div>';
+                return '<div class="ep-field ep-field-body">' +
+                    '<label for="' + id + '">Request body (JSON)</label>' +
+                    '<textarea class="form-control form-control-sm font-monospace" ' +
+                    'rows="6" spellcheck="false" id="' + id + '">' +
+                    escapeHtml(SAMPLE_BODY) +
+                    '</textarea></div>';
             }
-            return '<div class="ep-field"><label for="' + id + '">' + escapeHtml(f.label) + '</label>'
-                + '<input class="form-control form-control-sm" type="' + f.type + '" id="' + id + '" value="' + escapeHtml(f.value) + '"></div>';
+
+            return '<div class="ep-field">' +
+                '<label for="' + id + '">' + escapeHtml(f.label) + '</label>' +
+                '<input class="form-control form-control-sm" type="' +
+                f.type + '" id="' + id + '" value="' +
+                escapeHtml(f.value) + '">' +
+                '</div>';
         }).join('');
-        if (!fields) { fields = '<span class="ep-none">No input needed.</span>'; }
-        return '<div class="ep-fields">' + fields
-            + '<div class="ep-field"><button type="button" class="btn btn-sm btn-primary" data-send="' + i + '" id="epSend' + i + '">Send request</button></div></div>'
-            + '<div class="d-none" id="epResp' + i + '">'
-            + '<div class="d-flex flex-wrap align-items-center gap-2 mt-3">'
-            + '<span class="badge" id="epBadge' + i + '"></span><code id="epLine' + i + '"></code>'
-            + '<span class="small text-muted" id="epTime' + i + '"></span></div>'
-            + '<pre class="ep-resp-pre" id="epBody' + i + '"></pre></div>';
+
+        if (!fields) {
+            fields = '<span class="ep-none">No input needed.</span>';
+        }
+
+        return '<div class="ep-fields">' + fields +
+            '<div class="ep-field">' +
+            '<button type="button" class="btn btn-sm btn-primary" ' +
+            'data-send="' + i + '" id="epSend' + i + '">' +
+            'Send request</button></div></div>' +
+            '<div class="d-none" id="epResp' + i + '">' +
+            '<div class="d-flex flex-wrap align-items-center gap-2 mt-3">' +
+            '<span class="badge" id="epBadge' + i + '"></span>' +
+            '<code id="epLine' + i + '"></code>' +
+            '<span class="small text-muted" id="epTime' + i + '"></span>' +
+            '</div>' +
+            '<pre class="ep-resp-pre" id="epBody' + i + '"></pre>' +
+            '</div>';
     }
 
     function renderTable() {
         $('epTableBody').innerHTML = ENDPOINTS.map((e, i) =>
-            '<tr class="ep-row">'
-            + '<td>' + escapeHtml(e.op) + '</td>'
-            + '<td><button type="button" class="ep-method ep-m-' + e.method.toLowerCase() + '" data-ep="' + i
-            + '" aria-expanded="false" title="Click to try this request">' + e.method + '</button></td>'
-            + '<td><code class="ep-path">' + escapeHtml(e.path) + '</code></td>'
-            + '<td>' + escapeHtml(e.input) + '</td>'
-            + '<td>' + escapeHtml(e.output) + '</td>'
-            + '<td><span class="ep-pill ep-pill-ok">' + escapeHtml(e.status) + '</span></td>'
-            + '</tr>'
-            + '<tr class="ep-detail d-none" id="epDetail' + i + '"><td colspan="6">' + detailHtml(e, i) + '</td></tr>'
+            '<tr class="ep-row">' +
+            '<td>' + escapeHtml(e.op) + '</td>' +
+            '<td><button type="button" class="ep-method ep-m-' +
+            e.method.toLowerCase() + '" data-ep="' + i +
+            '" aria-expanded="false" title="Click to try this request">' +
+            e.method + '</button></td>' +
+            '<td><code class="ep-path">' + escapeHtml(e.path) + '</code></td>' +
+            '<td>' + escapeHtml(e.input) + '</td>' +
+            '<td>' + escapeHtml(e.output) + '</td>' +
+            '<td><span class="ep-pill ep-pill-ok">' +
+            escapeHtml(e.status) + '</span></td>' +
+            '</tr>' +
+            '<tr class="ep-detail d-none" id="epDetail' + i + '">' +
+            '<td colspan="6">' + detailHtml(e, i) + '</td></tr>'
         ).join('');
     }
 
@@ -902,41 +1278,74 @@ document.addEventListener('DOMContentLoaded', () => {
         $('epBadge' + i).className = 'badge ' + badgeClass;
         $('epLine' + i).textContent = line;
         $('epTime' + i).textContent = time;
+
         let shown = bodyText;
+
         if (!bodyText) {
             shown = '(empty response body)';
         } else {
-            try { shown = JSON.stringify(JSON.parse(bodyText), null, 2); } catch (e) { /* keep raw text */ }
+            try {
+                shown = JSON.stringify(JSON.parse(bodyText), null, 2);
+            } catch (e) {
+                /* Keep raw text. */
+            }
         }
+
         $('epBody' + i).textContent = shown;
     }
 
     async function sendRequest(i) {
         const endpoint = ENDPOINTS[i];
+
         let path = endpoint.path;
         const query = new URLSearchParams();
         let body;
 
         for (const f of endpoint.fields) {
             const el = $('ep' + i + '-' + f.key);
+
             if (f.kind === 'path') {
                 const v = el.value.trim();
+
                 if (!/^\d+$/.test(v) || Number(v) < 1) {
-                    paint(i, 'Input needed', 'text-bg-warning', '', '', 'Enter a valid ' + f.key + ' (a whole number, 1 or more).');
+                    paint(
+                        i,
+                        'Input needed',
+                        'text-bg-warning',
+                        '',
+                        '',
+                        'Enter a valid ' + f.key +
+                        ' (a whole number, 1 or more).'
+                    );
+
                     return;
                 }
+
                 path = path.replace('{' + f.key + '}', v);
+
             } else if (f.kind === 'query') {
                 query.append(f.key, el.value.trim());
+
             } else {
-                body = el.value;           // sent exactly as typed, so invalid JSON can be tested too
+                body = el.value;
             }
         }
-        if (endpoint.method === 'DELETE' && !window.confirm('Delete using the REST API: ' + path + ' ?')) { return; }
+
+        if (
+            endpoint.method === 'DELETE' &&
+            !window.confirm('Delete using the REST API: ' + path + ' ?')
+        ) {
+            return;
+        }
 
         const qs = query.toString();
         const url = path + (qs ? '?' + qs : '');
-        const options = { method: endpoint.method, headers: { Accept: 'application/json' } };
+
+        const options = {
+            method: endpoint.method,
+            headers: { Accept: 'application/json' }
+        };
+
         if (body !== undefined) {
             options.headers['Content-Type'] = 'application/json';
             options.body = body;
@@ -944,17 +1353,42 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const sendBtn = $('epSend' + i);
         sendBtn.disabled = true;
+
         const started = performance.now();
+
         try {
             const response = await fetch(url, options);
             const text = await response.text();
-            const cls = response.status < 300 ? 'text-bg-success' : response.status < 500 ? 'text-bg-warning' : 'text-bg-danger';
-            paint(i, response.status + ' ' + (STATUS_TEXT[response.status] || ''), cls,
-                endpoint.method + ' ' + url, Math.round(performance.now() - started) + ' ms', text);
-            if (response.ok && endpoint.method !== 'GET') { await loadProducts(); }   // keep the dashboard in sync
+
+            const cls = response.status < 300
+                ? 'text-bg-success'
+                : response.status < 500
+                    ? 'text-bg-warning'
+                    : 'text-bg-danger';
+
+            paint(
+                i,
+                response.status + ' ' + (STATUS_TEXT[response.status] || ''),
+                cls,
+                endpoint.method + ' ' + url,
+                Math.round(performance.now() - started) + ' ms',
+                text
+            );
+
+            if (response.ok && endpoint.method !== 'GET') {
+                await loadProducts();
+            }
+
         } catch (error) {
-            paint(i, 'No response', 'text-bg-danger', endpoint.method + ' ' + url, '',
-                'Cannot reach the server. Make sure the Spring Boot application is running.');
+            paint(
+                i,
+                'No response',
+                'text-bg-danger',
+                endpoint.method + ' ' + url,
+                '',
+                'Cannot reach the server. Make sure the Spring Boot application is running.'
+            );
+
         } finally {
             sendBtn.disabled = false;
         }
@@ -963,36 +1397,42 @@ document.addEventListener('DOMContentLoaded', () => {
     function toggleRow(button) {
         const i = Number(button.dataset.ep);
         const row = $('epDetail' + i);
+
         const opening = row.classList.contains('d-none');
+
         row.classList.toggle('d-none', !opening);
         button.classList.toggle('is-open', opening);
         button.setAttribute('aria-expanded', String(opening));
-        if (opening && ENDPOINTS[i].fields.length === 0) { sendRequest(i); }   // no input needed: send straight away
+
+        if (opening && ENDPOINTS[i].fields.length === 0) {
+            sendRequest(i);
+        }
     }
 
     document.addEventListener('DOMContentLoaded', () => {
         renderTable();
+
         $('epTableBody').addEventListener('click', (event) => {
             const methodBtn = event.target.closest('button[data-ep]');
-            if (methodBtn) { toggleRow(methodBtn); return; }
+
+            if (methodBtn) {
+                toggleRow(methodBtn);
+                return;
+            }
+
             const sendBtn = event.target.closest('button[data-send]');
-            if (sendBtn) { sendRequest(Number(sendBtn.dataset.send)); }
+
+            if (sendBtn) {
+                sendRequest(Number(sendBtn.dataset.send));
+            }
         });
     });
 })();
 
-function showProductList() {
-    const productSection = document.getElementById('products');
+/* =====================================================================
+   Page switching: Product List page and Dashboard
+   ===================================================================== */
 
-    productSection.classList.remove('d-none');
-
-    productSection.scrollIntoView({
-        behavior: 'smooth',
-        block: 'start'
-    });
-}
-
-// Show Product List Page
 function showProductList() {
     document.getElementById('overview').classList.add('d-none');
     document.getElementById('manage').classList.add('d-none');
@@ -1007,17 +1447,16 @@ function showProductList() {
     });
 }
 
-// Return to Dashboard
-function showDashboard() {
+function showDashboard(targetId) {
     document.getElementById('products').classList.add('d-none');
+
     document.getElementById('overview').classList.remove('d-none');
     document.getElementById('manage').classList.remove('d-none');
     document.getElementById('reports').classList.remove('d-none');
     document.getElementById('endpoints').classList.remove('d-none');
 
-    document.getElementById('overview').scrollIntoView({
+    document.getElementById(targetId || 'overview').scrollIntoView({
         behavior: 'smooth',
         block: 'start'
     });
 }
-
