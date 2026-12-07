@@ -479,3 +479,98 @@ button[data-action="delete"]::before { content: "\1F5D1\FE0F "; }
     background: #0f172a; color: #e2e8f0; border-radius: 8px;
     padding: 1rem; margin: 0.5rem 0 0; max-height: 320px; overflow: auto; font-size: 0.85rem;
 }
+
+
+
+/* ===== FINAL PRODEXA LAYOUT FIX ===== */
+
+:root {
+    --sidebar-w: 280px;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+/* Main application layout */
+html,
+body {
+    width: 100%;
+    min-height: 100%;
+    margin: 0;
+    overflow-x: hidden;
+}
+
+.app-shell {
+    display: block !important;
+    width: 100%;
+    min-height: 100vh;
+}
+
+/* Fixed sidebar */
+.sidebar {
+    position: fixed !important;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: var(--sidebar-w) !important;
+    height: 100vh;
+    overflow-y: auto;
+    z-index: 1000;
+}
+
+/* Main content beside sidebar */
+.content {
+    display: block;
+    position: relative;
+    margin-left: var(--sidebar-w) !important;
+    width: calc(100% - var(--sidebar-w)) !important;
+    max-width: none !important;
+    min-width: 0;
+    padding: 1.75rem 2rem;
+    overflow-x: hidden;
+    animation: pageFade 0.7s ease-out;
+}
+
+/* Prevent content from exceeding available width */
+.content > *,
+.content .row,
+.content .card,
+.content .panel-card {
+    min-width: 0;
+    max-width: 100%;
+}
+
+/* Keep tables inside their panels */
+.table-responsive {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+/* Tablet and mobile */
+@media (max-width: 991.98px) {
+    .sidebar {
+        position: relative !important;
+        width: 100% !important;
+        height: auto;
+        min-height: 0;
+        top: auto;
+        left: auto;
+        bottom: auto;
+    }
+
+    .content {
+        margin-left: 0 !important;
+        width: 100% !important;
+        padding: 1.25rem 1rem;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .content {
+        padding: 1rem 0.75rem;
+    }
+}
